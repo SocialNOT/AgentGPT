@@ -15,6 +15,9 @@ from reworkd_platform.web.api.agent.agent_service.mock_agent_service import (
 from reworkd_platform.web.api.agent.agent_service.open_ai_agent_service import (
     OpenAIAgentService,
 )
+from reworkd_platform.web.api.agent.agent_service.gemini_agent_service import (
+    GeminiAgentService,
+)
 from reworkd_platform.web.api.agent.model_factory import create_model
 from reworkd_platform.web.api.dependencies import get_current_user
 
@@ -40,6 +43,16 @@ def get_agent_service(
             streaming=streaming,
             force_model=llm_model,
         )
+
+        if "gemini" in run.model_settings.model:
+            return GeminiAgentService(
+                model,
+                run.model_settings,
+                token_service,
+                callbacks=None,
+                user=user,
+                oauth_crud=oauth_crud,
+            )
 
         return OpenAIAgentService(
             model,

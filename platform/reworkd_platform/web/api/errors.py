@@ -26,6 +26,10 @@ class OpenAIError(PlatformaticError):
     pass
 
 
+class GeminiError(PlatformaticError):
+    pass
+
+
 class ReplicateError(PlatformaticError):
     pass
 

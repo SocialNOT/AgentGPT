@@ -11,7 +11,7 @@ from openai.error import (
 )
 
 from reworkd_platform.schemas.agent import ModelSettings
-from reworkd_platform.web.api.errors import OpenAIError
+from reworkd_platform.web.api.errors import OpenAIError, GeminiError
 
 T = TypeVar("T")
 
@@ -65,6 +65,17 @@ async def openai_error_handler(
         )
 
 
+async def gemini_error_handler(
+    func: Callable[..., Any], *args: Any, settings: ModelSettings, **kwargs: Any
+) -> Any:
+    try:
+        return await func(*args, **kwargs)
+    except Exception as e:
+        raise GeminiError(
+            e, "There was an unexpected issue getting a response from the AI model."
+        )
+
+
 async def call_model_with_handling(
     model: BaseChatModel,
     prompt: BasePromptTemplate,
@@ -73,4 +84,6 @@ async def call_model_with_handling(
     **kwargs: Any,
 ) -> str:
     chain = LLMChain(llm=model, prompt=prompt)
+    if "gemini" in settings.model:
+        return await gemini_error_handler(chain.arun, args, settings=settings, **kwargs)
     return await openai_error_handler(chain.arun, args, settings=settings, **kwargs)

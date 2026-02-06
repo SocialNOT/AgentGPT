@@ -1,6 +1,6 @@
 from typing import Any, Dict, Optional, Tuple, Type, Union
 
-from langchain.chat_models import AzureChatOpenAI, ChatOpenAI
+from langchain.chat_models import AzureChatOpenAI, ChatOpenAI, ChatGooglePalm
 from pydantic import Field
 
 from reworkd_platform.schemas.agent import LLM_Model, ModelSettings
@@ -23,7 +23,16 @@ class WrappedAzureChatOpenAI(AzureChatOpenAI, WrappedChatOpenAI):
     deployment_name: str
 
 
-WrappedChat = Union[WrappedAzureChatOpenAI, WrappedChatOpenAI]
+class WrappedChatGemini(ChatGooglePalm):
+    client: Any = Field(
+        default=None,
+        description="Meta private value but mypy will complain its missing",
+    )
+    max_tokens: int
+    model_name: LLM_Model = Field(alias="model")
+
+
+WrappedChat = Union[WrappedAzureChatOpenAI, WrappedChatOpenAI, WrappedChatGemini]
 
 
 def create_model(
@@ -33,11 +42,14 @@ def create_model(
     streaming: bool = False,
     force_model: Optional[LLM_Model] = None,
 ) -> WrappedChat:
+    llm_model = force_model or model_settings.model
+    if "gemini" in llm_model:
+        return create_gemini_model(settings, model_settings, user, streaming)
+
     use_azure = (
         not model_settings.custom_api_key and "azure" in settings.openai_api_base
     )
 
-    llm_model = force_model or model_settings.model
     model: Type[WrappedChat] = WrappedChatOpenAI
     base, headers, use_helicone = get_base_and_headers(settings, model_settings, user)
     kwargs = {
@@ -67,6 +79,22 @@ def create_model(
             kwargs["model"] = deployment_name
 
     return model(**kwargs)  # type: ignore
+
+
+def create_gemini_model(
+    settings: Settings,
+    model_settings: ModelSettings,
+    user: UserBase,
+    streaming: bool = False,
+) -> WrappedChatGemini:
+    return WrappedChatGemini(
+        google_api_key=settings.gemini_api_key,
+        temperature=model_settings.temperature,
+        model=model_settings.model,
+        max_tokens=model_settings.max_tokens,
+        streaming=streaming,
+        max_retries=5,
+    )
 
 
 def get_base_and_headers(

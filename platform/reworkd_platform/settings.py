@@ -51,11 +51,8 @@ class Settings(BaseSettings):
     # Must be 32 url-safe base64-encoded bytes
     secret_signing_key: str = "JF52S66x6WMoifP5gZreiguYs9LYMn0lkXqgPYoNMD0="
 
-    # OpenAI
-    openai_api_base: str = "https://api.openai.com/v1"
-    openai_api_key: str = "<Should be updated via env>"
-    openai_api_version: str = "2023-08-01-preview"
-    azure_openai_deployment_name: str = "<Should be updated via env if using azure>"
+    # Gemini
+    gemini_api_key: str = "<Should be updated via env>"
 
     # Helicone
     helicone_api_base: str = "https://oai.hconeai.com/v1"
